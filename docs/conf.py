@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 
-APP = Path(__file__).resolve().parents[1] / "src" / "backend" / "app"
+APP = Path(__file__).resolve().parents[1] / "src" / "backend"
 sys.path.insert(0, str(APP))
 
 project = "Sklep muzyczny"
