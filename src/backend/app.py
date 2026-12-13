@@ -48,7 +48,7 @@ def tekst(dane, pole, limit):
 
 
 def liczba(wartosc, pole):
-    wymagaj(type(wartosc) is int and 0 < wartosc < 2**31, pole)
+    wymagaj(type(wartosc) is int and 0 <= wartosc < 2**31, pole)
     return wartosc
 
 
