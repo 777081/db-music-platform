@@ -1,6 +1,6 @@
 # Getting started
 
-# Dependencies
+## Dependencies
 - MySQL Community Server (https://dev.mysql.com/downloads/mysql/)
 - Python (implemented on 3.13.3)
 
