@@ -1,8 +1,8 @@
-"""produkty schema
+"""empty message
 
-Revision ID: 1f19e007f358
+Revision ID: abaee2b960ce
 Revises: 
-Create Date: 2026-12-13 12:34:33.402467
+Create Date: 2026-12-13 13:41:51.400204
 
 """
 from alembic import op
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '1f19e007f358'
+revision = 'abaee2b960ce'
 down_revision = None
 branch_labels = None
 depends_on = None
