@@ -4,3 +4,5 @@ flask-migrate
 pymysql
 cryptography
 python-dotenv
+sphinx
+sphinxcontrib-httpdomain

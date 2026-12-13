@@ -1,3 +1,5 @@
+"""Modele bazy danych sklepu muzycznego."""
+
 from datetime import datetime, timezone
 from decimal import Decimal
 
@@ -8,23 +10,29 @@ from extensions import db
 
 
 def utcnow():
+    """Zwraca bieżący czas UTC bez informacji o strefie."""
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
-TypElementu = db.Enum("utwor", "album", name="typ_elementu",
-                      create_constraint=True, validate_strings=True)
-
-
 class DatyMixin:
+    """Mixin daty utworzenia i ostatniej aktualizacji (UTC)."""
+
     data_utworzenia: Mapped[datetime] = mapped_column(default=utcnow)
     data_aktualizacji: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
 
 
 class AktywnyMixin:
+    """Mixin flagi ``czy_aktywny``."""
+
     czy_aktywny: Mapped[bool] = mapped_column(default=True)
 
 
 class Uzytkownik(DatyMixin, AktywnyMixin, db.Model):
+    """Konto użytkownika, który może publikować i kupować muzykę.
+
+    Hasło jest przechowywane wyłącznie jako hash.
+    """
+
     __tablename__ = "uzytkownicy"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -43,6 +51,8 @@ class Uzytkownik(DatyMixin, AktywnyMixin, db.Model):
 
 
 class ProfilUzytkownika(DatyMixin, db.Model):
+    """Publiczny profil, najwyżej jeden na użytkownika."""
+
     __tablename__ = "profile_uzytkownikow"
 
     id_uzytkownika: Mapped[int] = mapped_column(
@@ -55,6 +65,8 @@ class ProfilUzytkownika(DatyMixin, db.Model):
 
 
 class Album(DatyMixin, AktywnyMixin, db.Model):
+    """Album opublikowany przez użytkownika, z własną ceną."""
+
     __tablename__ = "albumy"
     __table_args__ = (CheckConstraint("cena >= 0", name="ck_albumy_cena"),)
 
@@ -73,6 +85,8 @@ class Album(DatyMixin, AktywnyMixin, db.Model):
 
 
 class Utwor(DatyMixin, AktywnyMixin, db.Model):
+    """Utwór opublikowany przez użytkownika, z plikiem audio i ceną."""
+
     __tablename__ = "utwory"
     __table_args__ = (CheckConstraint("cena >= 0", name="ck_utwory_cena"),)
 
@@ -91,6 +105,8 @@ class Utwor(DatyMixin, AktywnyMixin, db.Model):
 
 
 class UtworAlbumu(db.Model):
+    """Przypisanie utworu do albumu wraz z numerem na liście."""
+
     __tablename__ = "utwory_albumu"
     __table_args__ = (
         UniqueConstraint("id_albumu", "numer_utworu", name="uq_album_numer"),
@@ -106,6 +122,8 @@ class UtworAlbumu(db.Model):
 
 
 class Transakcja(DatyMixin, AktywnyMixin, db.Model):
+    """Zakup dokonany przez użytkownika, złożony z pozycji."""
+
     __tablename__ = "transakcje"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -119,24 +137,50 @@ class Transakcja(DatyMixin, AktywnyMixin, db.Model):
 
 
 class PozycjaTransakcji(db.Model):
+    """Pozycja transakcji z ceną z chwili zakupu.
+
+    Wskazuje dokładnie jeden element: utwór albo album.
+    """
+
     __tablename__ = "pozycje_transakcji"
+    __table_args__ = (
+        CheckConstraint(
+            "(id_utworu IS NULL) <> (id_albumu IS NULL)", name="ck_pozycje_element"
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     id_transakcji: Mapped[int] = mapped_column(ForeignKey("transakcje.id"), index=True)
-    typ_elementu: Mapped[str] = mapped_column(TypElementu)
-    id_elementu: Mapped[int]
+    id_utworu: Mapped[int | None] = mapped_column(ForeignKey("utwory.id"), index=True)
+    id_albumu: Mapped[int | None] = mapped_column(ForeignKey("albumy.id"), index=True)
     cena: Mapped[Decimal] = mapped_column(Numeric(10, 2))
 
     transakcja: Mapped[Transakcja] = relationship(back_populates="pozycje")
+    utwor: Mapped["Utwor | None"] = relationship()
+    album: Mapped["Album | None"] = relationship()
 
 
 class BibliotekaUzytkownika(db.Model):
-    __tablename__ = "biblioteka_uzytkownika"
+    """Element posiadany przez użytkownika.
 
-    id_uzytkownika: Mapped[int] = mapped_column(
-        ForeignKey("uzytkownicy.id"), primary_key=True)
-    typ_elementu: Mapped[str] = mapped_column(TypElementu, primary_key=True)
-    id_elementu: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    Wskazuje dokładnie jeden element: utwór albo album.
+    """
+
+    __tablename__ = "biblioteka_uzytkownika"
+    __table_args__ = (
+        UniqueConstraint("id_uzytkownika", "id_utworu", name="uq_biblioteka_utwor"),
+        UniqueConstraint("id_uzytkownika", "id_albumu", name="uq_biblioteka_album"),
+        CheckConstraint(
+            "(id_utworu IS NULL) <> (id_albumu IS NULL)", name="ck_biblioteka_element"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    id_uzytkownika: Mapped[int] = mapped_column(ForeignKey("uzytkownicy.id"))
+    id_utworu: Mapped[int | None] = mapped_column(ForeignKey("utwory.id"), index=True)
+    id_albumu: Mapped[int | None] = mapped_column(ForeignKey("albumy.id"), index=True)
     data_nabycia: Mapped[datetime] = mapped_column(default=utcnow)
 
     uzytkownik: Mapped[Uzytkownik] = relationship(back_populates="biblioteka")
+    utwor: Mapped["Utwor | None"] = relationship()
+    album: Mapped["Album | None"] = relationship()
