@@ -29,6 +29,6 @@
 - `CREATE DATABASE <test db name> CHARACTER SET utf8mb4;` - db name MUST end in '_test'
 - `GRANT ALL PRIVILEGES ON <test db name>.* TO '<db user>'@'localhost';` - use the same user used for building the db. 
 - `exit`
-- Create .env file in `./src/backend`
+- Create .env file in `./src/tests`
 - Paste `DATABASE_URL=mysql+pymysql://<db user>:<password>@localhost/<test db name>`, change values in `<>` to previously selected ones.
 - From repo root run `pytest`
